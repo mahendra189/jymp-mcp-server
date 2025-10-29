@@ -16,7 +16,7 @@
   "type": "module",
   "main": "./dist/index.js",
   "bin": {
-    "jymp-mcp-server": "./bin/jymp-mcp-server.js"
+    "jymp-mcp-server": "./wrapper.sh"
   },
   "files": [
     "dist",
