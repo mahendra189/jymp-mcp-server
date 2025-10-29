@@ -33,7 +33,7 @@
   },
   "homepage": "https://github.com/mahendra189/jymp-mcp-server#readme",
   "scripts": {
-    "build": "tsc && npm run copy-bin",
+    "build": "tsc",
     "prepublishOnly": "npm run build"
   },
   "dependencies": {
