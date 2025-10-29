@@ -12,7 +12,7 @@ export function compressContent(content: string, ext: string): string {
   // Step 2: Minify based on file type
   if (ext === '.js') {
     const minified = uglify.minify(content, {
-      compress: true,
+      compress: {},
       mangle: false
     });
     if (!minified.error) {

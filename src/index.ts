@@ -1,45 +1,17 @@
 #!/usr/bin/env node
 
-import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
-import { z } from 'zod';
+import {
+  CallToolRequestSchema,
+  ListToolsRequestSchema,
+} from '@modelcontextprotocol/sdk/types.js';
 import { globby } from 'globby';
 import fs from 'fs-extra';
 import path from 'path';
-import uglify from 'uglify-js';
-import stripComments from 'strip-comments';
+import { compressContent } from './compress.js';
 
-// Compression utility
-function compressContent(content: string, ext: string): string {
-  try {
-    content = stripComments(content);
-  } catch {}
-
-  if (ext === '.js') {
-    const minified = uglify.minify(content, {
-      compress: {},
-      mangle: false
-    });
-    if (!minified.error) {
-      content = minified.code;
-    }
-  } else if (ext === '.json') {
-    try {
-      content = JSON.stringify(JSON.parse(content));
-    } catch {}
-  } else if (ext === '.html' || ext === '.css') {
-    content = content.replace(/\s+/g, ' ').trim();
-  }
-
-  content = content.replace(/^\s*[\r\n]/gm, '');
-  content = content.replace(/\s+/g, ' ');
-  content = content.replace(/[.,;]{2,}/g, '');
-  content = content.trim();
-
-  return content;
-}
-
-// Load .jympignore patterns
+// From your JYMP code
 function loadIgnoreList(dirPath: string): string[] {
   try {
     const ignorePath = path.join(dirPath, '.jympignore');
@@ -53,32 +25,26 @@ function loadIgnoreList(dirPath: string): string[] {
   }
 }
 
-// Get all files in directory
+// From your JYMP code
 async function getAllFiles(dirPath: string): Promise<string[]> {
   const ignoreList = loadIgnoreList(dirPath);
   const baseIgnores = [
-    '!node_modules',
-    '!.git',
+    '!node_modules/**',
+    '!.git/**',
     '!.DS_Store',
-    '!.vscode',
+    '!.vscode/**',
     '!.*'
   ];
   
   const files = await globby(
-    ['**/*.*', ...baseIgnores, ...ignoreList.map(i => `!${i}`)],
-    { cwd: dirPath, absolute: false }
+    ['**/*', ...baseIgnores, ...ignoreList.map(i => `!${i}`)],
+    { cwd: dirPath, absolute: false, onlyFiles: true }
   );
   
-  return files.filter(f => {
-    try {
-      return fs.statSync(path.join(dirPath, f)).isFile();
-    } catch {
-      return false;
-    }
-  });
+  return files;
 }
 
-// Combine files into single prompt
+// From your JYMP code - adapted for async/promises
 async function combineFiles(
   dirPath: string,
   files: string[],
@@ -94,7 +60,9 @@ async function combineFiles(
   const binaryExtensions = [
     ...imageExtensions,
     '.exe', '.dll', '.so', '.bin', '.woff', '.woff2',
-    '.ttf', '.eot', '.otf', '.class', '.jar'
+    '.ttf', '.eot', '.otf', '.class', '.jar', '.apk',
+    '.dmg', '.iso', '.7z', '.rar', '.psd', '.ai',
+    '.sketch', '.icns'
   ];
   
   const MAX_FILE_SIZE = 1024 * 1024 * 2; // 2MB
@@ -140,149 +108,163 @@ async function combineFiles(
 }
 
 // Create MCP server
-const server = new McpServer({
-  name: 'jymp-mcp-server',
-  version: '1.0.0'
+const server = new Server(
+  {
+    name: 'jymp-mcp-server',
+    version: '1.0.0',
+  },
+  {
+    capabilities: {
+      tools: {},
+    },
+  }
+);
+
+// Register tools
+server.setRequestHandler(ListToolsRequestSchema, async () => {
+  return {
+    tools: [
+      {
+        name: 'get_codebase_files',
+        description: 'List all files in a directory (respecting .jympignore)',
+        inputSchema: {
+          type: 'object',
+          properties: {
+            directory: {
+              type: 'string',
+              description: 'Path to the codebase directory',
+            },
+          },
+          required: ['directory'],
+        },
+      },
+      {
+        name: 'create_codebase_prompt',
+        description: 'Combine all files in a directory into a single LLM prompt using JYMP',
+        inputSchema: {
+          type: 'object',
+          properties: {
+            directory: {
+              type: 'string',
+              description: 'Path to the codebase directory',
+            },
+            compression: {
+              type: 'string',
+              enum: ['none', 'basic'],
+              description: 'Compression mode (none or basic)',
+              default: 'none',
+            },
+          },
+          required: ['directory'],
+        },
+      },
+      {
+        name: 'create_prompt_from_files',
+        description: 'Combine specific files into a single LLM prompt',
+        inputSchema: {
+          type: 'object',
+          properties: {
+            directory: {
+              type: 'string',
+              description: 'Base directory path',
+            },
+            files: {
+              type: 'array',
+              items: { type: 'string' },
+              description: 'Array of relative file paths',
+            },
+            compression: {
+              type: 'string',
+              enum: ['none', 'basic'],
+              description: 'Compression mode',
+              default: 'none',
+            },
+          },
+          required: ['directory', 'files'],
+        },
+      },
+    ],
+  };
 });
 
-// Tool 1: Get all files in a directory
-server.registerTool(
-  'get_codebase_files',
-  {
-    title: 'Get Codebase Files',
-    description: 'List all files in a directory (respecting .jympignore)',
-    inputSchema: {
-      directory: z.string().describe('Path to the codebase directory')
-    },
-    outputSchema: {
-      files: z.array(z.string()),
-      count: z.number()
-    }
-  },
-  async ({ directory }) => {
-    try {
+server.setRequestHandler(CallToolRequestSchema, async (request) => {
+  const { name, arguments: args } = request.params;
+
+  try {
+    if (name === 'get_codebase_files') {
+      const { directory } = args as { directory: string };
       const files = await getAllFiles(directory);
-      const output = { files, count: files.length };
       
       return {
-        content: [{
-          type: 'text',
-          text: JSON.stringify(output, null, 2)
-        }],
-        structuredContent: output
-      };
-    } catch (err: any) {
-      return {
-        content: [{
-          type: 'text',
-          text: `Error: ${err.message}`
-        }],
-        isError: true
+        content: [
+          {
+            type: 'text',
+            text: JSON.stringify({ files, count: files.length }, null, 2),
+          },
+        ],
       };
     }
-  }
-);
 
-// Tool 2: Create codebase prompt from directory
-server.registerTool(
-  'create_codebase_prompt',
-  {
-    title: 'Create Codebase Prompt',
-    description: 'Combine all files in a directory into a single LLM prompt',
-    inputSchema: {
-      directory: z.string().describe('Path to the codebase directory'),
-      compression: z.enum(['none', 'basic']).default('none').describe('Compression mode')
-    },
-    outputSchema: {
-      prompt: z.string(),
-      fileCount: z.number(),
-      characterCount: z.number()
-    }
-  },
-  async ({ directory, compression = 'none' }) => {
-    try {
+    if (name === 'create_codebase_prompt') {
+      const { directory, compression = 'none' } = args as {
+        directory: string;
+        compression?: 'none' | 'basic';
+      };
+      
       const files = await getAllFiles(directory);
       const prompt = await combineFiles(directory, files, compression);
       
-      const output = {
-        prompt,
-        fileCount: files.length,
-        characterCount: prompt.length
+      return {
+        content: [
+          {
+            type: 'text',
+            text: prompt,
+          },
+        ],
+      };
+    }
+
+    if (name === 'create_prompt_from_files') {
+      const { directory, files, compression = 'none' } = args as {
+        directory: string;
+        files: string[];
+        compression?: 'none' | 'basic';
       };
       
-      return {
-        content: [{
-          type: 'text',
-          text: prompt
-        }],
-        structuredContent: output
-      };
-    } catch (err: any) {
-      return {
-        content: [{
-          type: 'text',
-          text: `Error: ${err.message}`
-        }],
-        isError: true
-      };
-    }
-  }
-);
-
-// Tool 3: Create prompt from specific files
-server.registerTool(
-  'create_prompt_from_files',
-  {
-    title: 'Create Prompt from Specific Files',
-    description: 'Combine specific files into a single LLM prompt',
-    inputSchema: {
-      directory: z.string().describe('Base directory path'),
-      files: z.array(z.string()).describe('Array of relative file paths'),
-      compression: z.enum(['none', 'basic']).default('none').describe('Compression mode')
-    },
-    outputSchema: {
-      prompt: z.string(),
-      fileCount: z.number(),
-      characterCount: z.number()
-    }
-  },
-  async ({ directory, files, compression = 'none' }) => {
-    try {
       const prompt = await combineFiles(directory, files, compression);
       
-      const output = {
-        prompt,
-        fileCount: files.length,
-        characterCount: prompt.length
-      };
-      
       return {
-        content: [{
-          type: 'text',
-          text: prompt
-        }],
-        structuredContent: output
-      };
-    } catch (err: any) {
-      return {
-        content: [{
-          type: 'text',
-          text: `Error: ${err.message}`
-        }],
-        isError: true
+        content: [
+          {
+            type: 'text',
+            text: prompt,
+          },
+        ],
       };
     }
-  }
-);
 
-// Start server with STDIO transport
+    throw new Error(`Unknown tool: ${name}`);
+  } catch (error: any) {
+    return {
+      content: [
+        {
+          type: 'text',
+          text: `Error: ${error.message}`,
+        },
+      ],
+      isError: true,
+    };
+  }
+});
+
+// Start server
 async function main() {
   const transport = new StdioServerTransport();
   await server.connect(transport);
   console.error('JYMP MCP Server running on stdio');
 }
 
-main().catch(error => {
+main().catch((error) => {
   console.error('Fatal error:', error);
   process.exit(1);
 });

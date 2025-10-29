@@ -1,15 +1,39 @@
 {
-  "name": "jymp-mcp-server",
+  "name": "@mahendra189/jymp-mcp-server",
   "version": "1.0.0",
-  "description": "MCP server wrapping JYMP - combines codebase files into LLM prompts",
+  "description": "MCP server for JYMP - combine codebase files into LLM prompts",
+  "author": "Mahendrakumar",
+  "license": "MIT",
+  "keywords": [
+    "mcp",
+    "jymp",
+    "codebase",
+    "prompt",
+    "llm",
+    "ai",
+    "model-context-protocol"
+  ],
   "type": "module",
+  "main": "./dist/index.js",
   "bin": {
     "jymp-mcp-server": "./dist/index.js"
   },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/mahendra189/jymp-mcp-server.git"
+  },
+  "bugs": {
+    "url": "https://github.com/mahendra189/jymp-mcp-server/issues"
+  },
+  "homepage": "https://github.com/mahendra189/jymp-mcp-server#readme",
   "scripts": {
     "build": "tsc",
-    "dev": "tsx src/index.ts",
-    "start": "node dist/index.js"
+    "prepublishOnly": "npm run build"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.0.0",
@@ -22,7 +46,6 @@
     "@types/node": "^20.0.0",
     "@types/fs-extra": "^11.0.0",
     "@types/uglify-js": "^3.17.0",
-    "typescript": "^5.3.0",
-    "tsx": "^4.7.0"
+    "typescript": "^5.3.0"
   }
 }
