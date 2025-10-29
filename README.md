@@ -1,8 +1,9 @@
-Perfect! Here's the updated README that just tells users to find the path with `which` and use it directly - no symlink needed:
-
-***
 
 # JYMP MCP Server
+<img src="https://raw.githubusercontent.com/mahendra189/jymp/refs/heads/main/assets/logo.png" alt="JYMP Logo" width="80" height="80" />
+<img src="https://i.pinimg.com/736x/fa/83/b8/fa83b8de8ff5a8e2dc98c6f7e249c842.jpg" alt="JYMP Logo" width="80" height="80" />
+
+
 
 > 🔗 **MCP server that combines your codebase files into a single prompt for AI assistants**
 
@@ -329,14 +330,4 @@ MIT © Mahendra Kumar
 
 ***
 
-**Made with ❤️ by Mahendra Kumar**
-
-***
-
-This version is **much simpler** - users just:
-
-1. Install: `npm install -g @mahendra189/jymp-mcp-server`
-2. Find path: `which jymp-mcp-server`
-3. Use that path in Perplexity/Claude config
-
-No symlinks, no complicated scripts - just use the path directly from `which`!
+**Made with ❤️ by Mahendrakumar**
