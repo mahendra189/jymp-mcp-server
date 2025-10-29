@@ -1,6 +1,6 @@
 {
   "name": "@mahendra189/jymp-mcp-server",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "MCP server for JYMP - combines codebase files into LLM prompts",
   "author": "Mahendrakumar",
   "license": "MIT",
