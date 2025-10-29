@@ -1,74 +1,59 @@
+Perfect! Here's the updated README that just tells users to find the path with `which` and use it directly - no symlink needed:
+
+***
+
 # JYMP MCP Server
 
 > 🔗 **MCP server that combines your codebase files into a single prompt for AI assistants**
 
 Turn any directory into an AI-ready codebase prompt. Works with Perplexity, Claude Desktop, and any MCP-compatible client.
 
-[![npm version](https://img.shields.io/npm/v/@mahendra189/jymp-m
-[![License: MIT](https://img.shields.
+[![npm version](https://img.shields.io/npm/v/@mahendra189/j
+[![License: MIT](https://***
 
-***
-
-## ⚡ Quick Start
-
-### Prerequisites
-
-**You need Node.js installed**. Check if you have it:
+## 📦 Installation
 
 ```bash
-node --version
+npm install -g @mahendra189/jymp-mcp-server
 ```
 
-If you see a version number (like `v20.x.x`), you're good! If not, install Node.js:
+**Find the installation path:**
 
-**On macOS:**
 ```bash
-brew install node
+which jymp-mcp-server
 ```
 
-Or download from: https://nodejs.org
+Copy this path - you'll need it for the setup below.
+
+Example output:
+- macOS (NVM): `/Users/yourusername/.nvm/versions/node/v22.10.0/bin/jymp-mcp-server`
+- macOS (Homebrew): `/opt/homebrew/bin/jymp-mcp-server`
+- Windows: `C:\Users\yourusername\AppData\Roaming\npm\jymp-mcp-server.cmd`
 
 ***
 
 ## 🚀 Setup for Perplexity (Mac)
 
-### Step 1: Find Your Node Path
-
-Open Terminal and run:
-
-```bash
-which node
-```
-
-Copy the output. It will be something like:
-- `/opt/homebrew/bin/node` (M1/M2 Mac with Homebrew)
-- `/usr/local/bin/node` (Intel Mac with Homebrew)
-- `/Users/yourusername/.nvm/versions/node/v20.x.x/bin/node` (using NVM)
-
-### Step 2: Configure Perplexity
-
 1. Open **Perplexity Mac App**
 2. Go to **Settings → Connectors**
 3. Install **PerplexityXPC helper** (if not already installed)
 4. Click **"Add Connector"**
-5. On the **Simple** tab, enter:
+5. Enter:
 
 **Server Name:**
 ```
 JYMP Codebase Tool
 ```
 
-**Command:**
+**Command:** (use YOUR path from `which jymp-mcp-server`)
 ```
-/opt/homebrew/bin/node /opt/homebrew/bin/npx -y @mahendra189/jymp-mcp-server@latest
+/Users/yourusername/.nvm/versions/node/v22.10.0/bin/jymp-mcp-server
 ```
-
-⚠️ **Replace `/opt/homebrew/bin/node` with YOUR node path from Step 1!**
 
 6. Click **Save**
 7. Wait for status to show **"Running"** (green)
 
-### Step 3: Enable and Use
+### Usage
 
 1. Go to Perplexity homepage
 2. Under **"Sources"** at the bottom, toggle **JYMP** ON
@@ -86,30 +71,25 @@ Combine these files: src/index.ts, src/utils.ts from /Users/yourusername/my-proj
 
 ## 🖥️ Setup for Claude Desktop
 
-### macOS Setup
+### macOS
 
-1. Find your node path:
+1. Find your installation path:
 ```bash
-which node
+which jymp-mcp-server
 ```
 
 2. Open config file:
 ```bash
-open ~/Library/Application\ Support/Claude/claude_desktop_config.json
+nano ~/Library/Application\ Support/Claude/claude_desktop_config.json
 ```
 
-3. Add this configuration (update the node path):
+3. Add (replace with YOUR path from step 1):
 
 ```json
 {
   "mcpServers": {
     "jymp": {
-      "command": "/opt/homebrew/bin/node",
-      "args": [
-        "/opt/homebrew/bin/npx",
-        "-y",
-        "@mahendra189/jymp-mcp-server@latest"
-      ]
+      "command": "/Users/yourusername/.nvm/versions/node/v22.10.0/bin/jymp-mcp-server"
     }
   }
 }
@@ -119,18 +99,16 @@ open ~/Library/Application\ Support/Claude/claude_desktop_config.json
 
 5. Look for the **🔨 hammer icon** to verify connection
 
-### Windows Setup
+### Windows
 
-1. Find your node path:
+1. Find your installation path:
 ```cmd
-where node
+where jymp-mcp-server
 ```
-
-Usually: `C:\Program Files\nodejs\node.exe`
 
 2. Open config file:
 ```
-%APPDATA%\Claude\claude_desktop_config.json
+notepad %APPDATA%\Claude\claude_desktop_config.json
 ```
 
 3. Add (use double backslashes):
@@ -139,12 +117,7 @@ Usually: `C:\Program Files\nodejs\node.exe`
 {
   "mcpServers": {
     "jymp": {
-      "command": "C:\\Program Files\\nodejs\\node.exe",
-      "args": [
-        "C:\\Program Files\\nodejs\\npx.cmd",
-        "-y",
-        "@mahendra189/jymp-mcp-server@latest"
-      ]
+      "command": "C:\\Users\\yourusername\\AppData\\Roaming\\npm\\jymp-mcp-server.cmd"
     }
   }
 }
@@ -212,89 +185,90 @@ The server automatically respects these exclusions.
 
 ### Compression Modes
 
-**`none`** (default): Full file contents
-**`basic`**: Removes comments, blank lines, and compresses whitespace
+- **`none`** (default): Full file contents
+- **`basic`**: Removes comments, blank lines, and compresses whitespace
 
----
+***
 
 ## 🔧 Troubleshooting
 
-### "Command not found: node"
+### "command not found: jymp-mcp-server" after installation
 
-**Problem:** Node.js is not in your PATH
+**Problem:** npm global bin directory not in PATH
 
 **Solution:**
-1. Install Node.js: https://nodejs.org
-2. Use full path to node in your config (see setup instructions above)
+
+```bash
+# Add npm global bin to your PATH
+echo 'export PATH="$(npm bin -g):$PATH"' >> ~/.zshrc
+source ~/.zshrc
+
+# Then reinstall
+npm install -g @mahendra189/jymp-mcp-server
+
+# Find the path
+which jymp-mcp-server
+```
 
 ***
 
 ### "Server not running" in Perplexity
 
 **Solutions:**
-1. Make sure you're using the **full path** to node (not just `node`)
-2. Verify node is installed: `which node`
-3. Check you have internet connection (npx downloads on first run)
-4. Try removing and re-adding the connector
+
+1. Make sure you used the **full path** from `which jymp-mcp-server`
+2. Test the command in Terminal first:
+```bash
+/your/full/path/to/jymp-mcp-server
+```
+3. Try removing and re-adding the connector
+4. Double-check you copied the path correctly (no typos)
 
 ***
 
 ### "Could not connect" in Claude Desktop
 
 **Solutions:**
-1. Make sure you **completely quit** Claude Desktop (not just close window)
-2. Verify the config file has correct node paths with proper escaping
-3. Check Claude's logs in the same directory as config file
-4. Try using absolute paths to both node and npx
+
+1. **Completely quit** Claude Desktop (Cmd+Q, not just close window)
+2. Verify you used the correct full path from `which jymp-mcp-server`
+3. Test in Terminal first to ensure it works
+4. Check for typos in the config file
+5. Make sure the JSON syntax is correct (commas, quotes, etc.)
 
 ***
 
-### Permission Errors
+### Permission Errors on macOS
 
-**macOS:** Claude may need disk access permissions
+Claude may need disk access permissions:
+
 1. Go to **System Settings → Privacy & Security → Files and Folders**
 2. Grant Claude access to the directories you want to scan
 
 ***
 
-### Testing Your Setup
+### Still Having Issues?
 
-Run this in Terminal to verify node and npx work:
+Run these diagnostic commands:
 
 ```bash
+# Check Node.js is installed
 node --version
-npx --version
+
+# Check npm is working
+npm --version
+
+# List global packages
+npm list -g --depth=0
+
+# Find jymp-mcp-server path
+which jymp-mcp-server
+
+# Test it directly
+$(which jymp-mcp-server)
 ```
 
-Both should print version numbers.
-
-***
-
-## 🆚 Alternative: Global Install (Optional)
-
-If you prefer, install globally once:
-
-```bash
-npm install -g @mahendra189/jymp-mcp-server
-```
-
-Then configure with just the command name:
-
-**Perplexity:**
-```
-Command: jymp-mcp-server
-```
-
-**Claude Desktop:**
-```json
-{
-  "mcpServers": {
-    "jymp": {
-      "command": "jymp-mcp-server"
-    }
-  }
-}
-```
+If the last command works, then use that exact path in Perplexity/Claude config.
 
 ***
 
@@ -326,19 +300,27 @@ Get a compressed overview of a new codebase
 
 ***
 
+## 🗑️ Uninstall
+
+```bash
+npm uninstall -g @mahendra189/jymp-mcp-server
+```
+
+***
+
 ## 🐛 Report Issues
 
 Found a bug? Have a feature request?
 
 GitHub: https://github.com/mahendra189/jymp-mcp-server/issues
 
-***
+---
 
 ## 📄 License
 
 MIT © Mahendra Kumar
 
-***
+---
 
 ## 🔗 Related Projects
 
@@ -349,5 +331,12 @@ MIT © Mahendra Kumar
 
 **Made with ❤️ by Mahendra Kumar**
 
-[1](https://github.com/modelcontextprotocol/servers/issues/64)
-[2](https://github.com/continuedev/continue/issues/4791)
+***
+
+This version is **much simpler** - users just:
+
+1. Install: `npm install -g @mahendra189/jymp-mcp-server`
+2. Find path: `which jymp-mcp-server`
+3. Use that path in Perplexity/Claude config
+
+No symlinks, no complicated scripts - just use the path directly from `which`!
